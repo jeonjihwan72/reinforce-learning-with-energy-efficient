@@ -79,8 +79,8 @@ class RewardWeights:
 
 @dataclass
 class RewardConfig:
-    target_force: float = 6.0     # F_target: 큐브를 단단히 고정하기 위한 목표 파지력 (N)
-    min_hold_force: float = 2.0   # 4지 동시 고정 판정을 위한 최소 개별 손가락 힘 (N)
+    target_force: float = 8.0     # F_target: 큐브를 단단히 고정하기 위한 목표 파지력 (N)
+    min_hold_force: float = 4.0   # 4지 동시 고정 판정을 위한 최소 개별 손가락 힘 (N)
     max_safe_force: float = 15.0  # 과도한 힘 제한 기준 (N)
     sigma_f: float = 2.0          # 초과 힘 감쇠 계수
     energy_reference_j: float = 0.01  # 1 정규화 단위에 해당하는 추정 기계적 일(J)
