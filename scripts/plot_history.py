@@ -57,11 +57,14 @@ def read_history(paths: list[Path]) -> dict[float, dict[int, tuple[float, float]
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("histories", type=Path, nargs="+", help="Evaluation history CSV files to compare")
-    parser.add_argument("--output", type=Path, default=Path("evaluation_history.pdf"))
-    parser.add_argument("--show", action="store_true", help="Display the plot after saving the PDF")
+    parser.add_argument(
+        "--output", type=Path, default=Path("evaluation_history.pdf"),
+        help="Output path ending in .pdf or .png",
+    )
+    parser.add_argument("--show", action="store_true", help="Display the plot after saving")
     args = parser.parse_args(argv)
-    if args.output.suffix.lower() != ".pdf":
-        parser.error("--output must end in .pdf")
+    if args.output.suffix.lower() not in {".pdf", ".png"}:
+        parser.error("--output must end in .pdf or .png")
     try:
         history = read_history(args.histories)
     except (OSError, ValueError) as error:
@@ -72,17 +75,22 @@ def main(argv: list[str] | None = None) -> None:
     if not args.show:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.ticker import StrMethodFormatter
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
 
     with plt.rc_context({"font.size": 8, "pdf.fonttype": 42}):
         figure, (success_ax, work_ax) = plt.subplots(
             2, 1, sharex=True, figsize=(3.35, 3.5), layout="constrained",
         )
-        markers = ("o", "s", "^", "D")
+        line_styles = ("-", "--", "-.", ":")
         for index, (weight, measurements) in enumerate(sorted(history.items())):
             steps = sorted(measurements)
             successes, work = zip(*(measurements[step] for step in steps))
-            style = {"marker": markers[index % len(markers)], "markersize": 3, "linewidth": 1}
+            style = {
+                "linestyle": line_styles[index % len(line_styles)],
+                "linewidth": 1.2,
+                "marker": "o" if len(steps) == 1 else None,
+                "markersize": 3,
+            }
             success_ax.plot(steps, successes, label=rf"$\lambda_E={weight:g}$", **style)
             work_ax.plot(steps, work, **style)
 
@@ -92,15 +100,31 @@ def main(argv: list[str] | None = None) -> None:
         work_ax.set_ylabel("Mechanical work (J)")
         work_ax.set_title("(b)", loc="left")
         work_ax.set_ylim(bottom=0)
-        work_ax.set_xlabel("Training steps")
-        work_ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+        last_step = max(max(measurements) for measurements in history.values())
+        if last_step >= 1_000_000:
+            step_scale, step_label = 1_000_000, r"Training steps ($\times 10^6$)"
+        elif last_step >= 1_000:
+            step_scale, step_label = 1_000, r"Training steps ($\times 10^3$)"
+        else:
+            step_scale, step_label = 1, "Training steps"
+        work_ax.set_xlabel(step_label)
+        work_ax.xaxis.set_major_locator(MaxNLocator(nbins=5, integer=True))
+        work_ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value / step_scale:g}"))
         for axis in (success_ax, work_ax):
             axis.grid(axis="y", alpha=0.25)
         handles, labels = success_ax.get_legend_handles_labels()
-        figure.legend(handles, labels, loc="outside upper center", ncols=min(2, len(labels)), frameon=False)
+        # Matplotlib fills each column first. Interleave entries for left-to-right reading.
+        legend_order = [*range(0, len(labels), 2), *range(1, len(labels), 2)]
+        figure.legend(
+            [handles[index] for index in legend_order],
+            [labels[index] for index in legend_order],
+            loc="outside upper center",
+            ncols=min(2, len(labels)),
+            frameon=False,
+        )
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        figure.savefig(args.output)
+        figure.savefig(args.output, dpi=600)
         print(args.output.resolve())
         if args.show:
             plt.show()

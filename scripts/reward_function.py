@@ -53,7 +53,7 @@ class RewardWeights:
     w_slip: float = 0.5       # P_slip: 접촉점 미끄러짐 억제
     w_smooth: float = 0.1     # P_smooth: 행동 급변(Jerk) 억제
     w_switch: float = 0.5    # P_switch: 열림/닫힘 떨림 억제
-    w_energy: float = 0.0    # P_energy: 시뮬레이션 에너지 추정량 페널티
+    w_energy: float = 0.1    # P_energy: 시뮬레이션 에너지 추정량 페널티
 
     # 하위 호환용 속성
     @property

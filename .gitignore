@@ -217,9 +217,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# 강화학습 결과
-run/
-runs/
-
 # Local ROS session logs and configuration snapshots
 /logs/primitive/
+
+# runs는 강화학습 결과로 결과를 공유하기 위해 git ignore에 추가하지 않습니다.
