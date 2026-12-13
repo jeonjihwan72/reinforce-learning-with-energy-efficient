@@ -54,6 +54,7 @@ class FingerRobotEnv(gym.Env):
         control_period_s: float = DEFAULT_CONTROL_PERIOD_S,
         max_steps: int = 150,  # 150 steps * 30ms = 4.5초 에피소드
         action_smoothing: float = 0.5,  # 저역통과 필터(EMA) 계수 (0~1, 1이면 미적용)
+        terminate_on_miss: bool = True,
     ):
         self.model_path = Path(model_path).resolve()
         self.render_mode = render_mode
@@ -67,6 +68,7 @@ class FingerRobotEnv(gym.Env):
         self.dt = self.model.opt.timestep * self.frame_skip
 
         self.max_steps = max_steps
+        self.terminate_on_miss = terminate_on_miss
         self.step_count = 0
         self.viewer = None
         self._last_render_time = None
@@ -203,7 +205,7 @@ class FingerRobotEnv(gym.Env):
         # 물체 없이 헛스윙으로 끝까지 쥐어버린 경우(progress > 0.98 및 무접촉)에만 조기 종료
         # 큐브와 접촉하여 파지하고 있는 경우에는 에피소드를 유지(Hold 지속)
         missed = bool(progress > 0.98 and reward_breakdown.get("n_contacts", 0) == 0)
-        terminated = missed
+        terminated = self.terminate_on_miss and missed
         truncated = self.step_count >= self.max_steps
 
         if self.render_mode == "human":
@@ -244,6 +246,7 @@ def make_env(
     control_period_s: float = DEFAULT_CONTROL_PERIOD_S,
     max_steps: int = 150,
     action_smoothing: float = 0.5,
+    terminate_on_miss: bool = True,
 ):
     return FingerRobotEnv(
         model_path=model_path,
@@ -251,4 +254,5 @@ def make_env(
         control_period_s=control_period_s,
         max_steps=max_steps,
         action_smoothing=action_smoothing,
+        terminate_on_miss=terminate_on_miss,
     )

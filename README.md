@@ -42,6 +42,28 @@ python scripts/main.py --timesteps 100000 --seed 42
 To show the simulation during training, add `--render-training`. Models and
 training logs are written under `runs/ppo/`.
 
+### Evaluation history and paper figure
+
+Use a separate log directory for each energy weight and training seed. Each run
+writes `evaluation_history.csv` in its log directory.
+
+```powershell
+python scripts/main.py --energy-weight 0 --seed 42 --log-dir runs/w0_s42
+python scripts/main.py --energy-weight 0.1 --seed 42 --log-dir runs/w01_s42
+python scripts/plot_history.py runs/w0_s42/evaluation_history.csv runs/w01_s42/evaluation_history.csv --output runs/energy_comparison.pdf
+```
+
+Add `--show` to open the graph. Pass more CSV paths to include more weights or
+training seeds. A fresh training run rewrites the history in its log directory.
+
+Evaluation runs before learning, at the first PPO rollout boundary after each
+scheduled interval (default `--eval-interval 10000`), and after the final
+update. The CSV records the actual number of training steps. Each evaluation
+uses the same five cube positions (nominal and ±1 mm along each horizontal
+axis) and 150 control steps per episode. Success requires at least 2 N of
+normal contact force per finger for 10 consecutive control steps. Mechanical
+work is accumulated over the full episode, including unsuccessful episodes.
+
 ## Evaluate
 
 After training:

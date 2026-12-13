@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import math
 from pathlib import Path
 
 from finger_robot_env import DEFAULT_LOG_DIR, DEFAULT_MODEL
+from reward_function import RewardWeights
 from train import train
 
 
@@ -16,13 +18,23 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timesteps", type=int, default=100_000)   # 테스트를 위해 20회를 기본으로 설정
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--energy-weight", type=float, default=RewardWeights().w_energy)
+    parser.add_argument(
+        "--eval-interval", type=int, default=10_000,
+        help="Target interval in training steps. Evaluation runs after complete PPO rollouts.",
+    )
     parser.add_argument("--check-env", action="store_true")
     parser.add_argument("--render-training", action="store_true")
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not math.isfinite(args.energy_weight) or args.energy_weight < 0:
+        parser.error("--energy-weight must be finite and nonnegative")
+    if args.eval_interval <= 0:
+        parser.error("--eval-interval must be positive")
     train(args)
 
 

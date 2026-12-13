@@ -53,7 +53,7 @@ class RewardWeights:
     w_slip: float = 0.5       # P_slip: 접촉점 미끄러짐 억제
     w_smooth: float = 0.1     # P_smooth: 행동 급변(Jerk) 억제
     w_switch: float = 0.5    # P_switch: 열림/닫힘 떨림 억제
-    w_energy: float = 0.1    # P_energy: 시뮬레이션 에너지 추정량 페널티
+    w_energy: float = 0.0    # P_energy: 시뮬레이션 에너지 추정량 페널티
 
     # 하위 호환용 속성
     @property
@@ -205,7 +205,7 @@ def compute_r_contact(contacts: dict[str, dict]) -> float:
 def compute_r_full_hold(contacts: dict[str, dict], cfg: RewardConfig) -> float:
     """
     R_full_hold: 4지 동시 고정 보너스.
-    4개 손가락이 모두 큐브에 닿고, 각각 min_hold_force(1.5N) 이상으로 쥘 때 1.0 반환.
+    4개 손가락이 모두 큐브에 닿고, 각각 cfg.min_hold_force 이상으로 쥘 때 1.0 반환.
     """
     if len(contacts) < N_FINGER:
         return 0.0
@@ -315,6 +315,9 @@ def compute_reward(
         "estimated_energy_j": float(estimated_energy_j),
         "R_total": total,
         "mean_force": mean_force,
+        "min_finger_force_n": min(
+            contacts.get(finger, {}).get("force", 0.0) for finger in FINGER_MOTORS
+        ),
         "n_contacts": len(contacts),
         "is_holding": bool(r_full_hold > 0.5),
     }
